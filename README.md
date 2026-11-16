@@ -112,15 +112,15 @@ FACTERDB_SKIP_DEFAULTDB='yes'
 
 By setting the environment variable `FACTERDB_INJECT_SOURCE` the following facts are injected into all fact sets:
 
-`_facterdb_path` : The base name of the file used to load this fact set e.g. `centos-5-i386.facts`
+`_facterdb_filename` : The base name of the file used to load this fact set e.g. `centos-5-i386.facts`
 
-`_facterdb_filename` : The full path of the file used to load this fact set e.g. `/project/facter-db/centos-5-i386.facts`
+`_facterdb_path` : The full path of the file used to load this fact set e.g. `/project/facter-db/centos-5-i386.facts`
 
 
 ``` json
 {
-  "_facterdb_path": "centos-5-i386.facts",
-  "_facterdb_filename": "/project/facter-db/centos-5-i386.facts",
+  "_facterdb_filename": "centos-5-i386.facts",
+  "_facterdb_path": "/project/facter-db/centos-5-i386.facts",
   "aio_agent_version": "1.8.3",
   "architecture": "i386",
   "augeas": {
