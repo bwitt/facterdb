@@ -15,6 +15,7 @@ module FacterDB
     @database = nil
     Thread.current[:facterdb_last_filter_seen] = nil
     Thread.current[:facterdb_last_facts_seen] = nil
+    Thread.current[:facterdb_last_symbolize_keys_seen] = nil
   end
 
   # @return [Boolean] returns true if we should use the default facterdb database, false otherwise
@@ -109,7 +110,8 @@ module FacterDB
   #   Whether to symbolize the keys. Note this is only on the top level and not
   #   on nested values.
   def self.get_facts(filter = nil, cache = true, symbolize_keys: true)
-    if cache && filter && filter == Thread.current[:facterdb_last_filter_seen]
+    if cache && filter && filter == Thread.current[:facterdb_last_filter_seen] &&
+       symbolize_keys == Thread.current[:facterdb_last_symbolize_keys_seen]
       return Thread.current[:facterdb_last_facts_seen]
     end
 
@@ -119,6 +121,7 @@ module FacterDB
     if cache
       Thread.current[:facterdb_last_filter_seen] = filter
       Thread.current[:facterdb_last_facts_seen] = result
+      Thread.current[:facterdb_last_symbolize_keys_seen] = symbolize_keys
     end
     result
   end

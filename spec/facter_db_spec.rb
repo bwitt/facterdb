@@ -288,5 +288,18 @@ describe FacterDB do
         expect { result }.to raise_error(/filter must be either/)
       end
     end
+
+    context 'with a cached filter and different symbolize_keys' do
+      let(:filter) { 'kernel=Linux' }
+      let(:symbolize_keys) { false }
+
+      before { FacterDB.get_facts(filter, symbolize_keys: true) }
+
+      it 'returns strings as keys in factsets' do
+        result.each do |factset|
+          expect(factset.keys).to all(be_an_instance_of(String))
+        end
+      end
+    end
   end
 end
