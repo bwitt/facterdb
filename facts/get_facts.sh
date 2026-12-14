@@ -11,8 +11,10 @@ if [ -d "/proc/sys" ]; then
     echo 'Missing version list'
     exit 1
   fi
-  puppet8_agent_versions=$(grep --only-matching --perl-regexp '^\d+\.\d+\.\d+' $puppetAgentVersionList)
-  if test -z "$puppet8_agent_versions"; then
+  openvox_agent_versions=$(grep --only-matching --perl-regexp '^\d+\.\d+\.\d+' $puppetAgentVersionList)
+  # each OpenVox major version has its own repo, e.g. openvox8 and openvox9
+  openvox_collections=$(for v in $openvox_agent_versions; do echo "openvox${v%%.*}"; done | sort -u)
+  if test -z "$openvox_agent_versions"; then
     echo 'Version list is empty'
     exit 1
   fi
@@ -85,37 +87,41 @@ case "${osfamily}" in
   else
     distcode=el
   fi
-  wget "https://yum.overlookinfratech.com/openvox8-release-${distcode}-${operatingsystemmajrelease}.noarch.rpm" -O /tmp/openvox8-release.rpm
-  if test -f /tmp/openvox8-release.rpm; then
-    rpm -ivh /tmp/openvox8-release.rpm
-    for puppet_agent_version in $puppet8_agent_versions; do
+  for collection in $openvox_collections; do
+    rpm -ivh "https://yum.voxpupuli.org/${collection}-release-${distcode}-${operatingsystemmajrelease}.noarch.rpm" || continue
+    for puppet_agent_version in $openvox_agent_versions; do
+      [ "openvox${puppet_agent_version%%.*}" = "${collection}" ] || continue
       if yum install -y openvox-agent-${puppet_agent_version}; then
         output_file="/vagrant/$(facter --version | cut -d. -f1,2)/$(facter os.name | tr '[:upper:]' '[:lower:]')-$(facter os.release.major)-$(facter os.hardware).facts"
         mkdir -p $(dirname ${output_file})
         facter --puppet --json | tee ${output_file}
       fi
     done
-    yum remove -y openvox8-release
-  fi
+    yum remove -y ${collection}-release
+  done
   ;;
 'Debian')
   # libaugeas-dev is needed when we generate facts via the facter gem. Otherwise augeas.version fact is missing
   apt_install curl file libaugeas-dev
   # VERSION_ID comes from /etc/os-release
-  curl "https://apt.overlookinfratech.com/openvox8-release-${operatingsystem_lowercase}${VERSION_ID}.deb" -o /tmp/openvox8-release.deb
-  # apt.overlookinfratech.com returns an html document if the requested deb doesn't exist and /tmp/openvox8-release.deb will be an ASCII file
-  if test "$?" -eq 0 -a -f /tmp/openvox8-release.deb && [[ "$(file -b /tmp/openvox8-release.deb)" =~ "Debian binary package".* ]] ; then
-    dpkg --install /tmp/openvox8-release.deb
-    apt-get update
-    for puppet_agent_version in $puppet8_agent_versions; do
-      if apt_install openvox-agent=${puppet_agent_version}*; then
-        output_file="/vagrant/$(facter --version | cut -d. -f1,2)/$(facter os.name | tr '[:upper:]' '[:lower:]')-$(facter os.release.major)-$(facter os.hardware).facts"
-        mkdir -p $(dirname ${output_file})
-        facter --puppet --json | tee ${output_file}
-      fi
-    done
-    apt-get -y remove --purge openvox8-release
-  fi
+  # the release packages of different collections conflict, so handle one collection at a time
+  for collection in $openvox_collections; do
+    curl "https://apt.voxpupuli.org/${collection}-release-${operatingsystem_lowercase}${VERSION_ID}.deb" -o /tmp/${collection}-release.deb
+    # apt.voxpupuli.org returns an html document if the requested deb doesn't exist and the downloaded file will be an ASCII file
+    if test "$?" -eq 0 -a -f /tmp/${collection}-release.deb && [[ "$(file -b /tmp/${collection}-release.deb)" =~ "Debian binary package".* ]] ; then
+      dpkg --install /tmp/${collection}-release.deb
+      apt-get update
+      for puppet_agent_version in $openvox_agent_versions; do
+        [ "openvox${puppet_agent_version%%.*}" = "${collection}" ] || continue
+        if apt_install openvox-agent=${puppet_agent_version}*; then
+          output_file="/vagrant/$(facter --version | cut -d. -f1,2)/$(facter os.name | tr '[:upper:]' '[:lower:]')-$(facter os.release.major)-$(facter os.hardware).facts"
+          mkdir -p $(dirname ${output_file})
+          facter --puppet --json | tee ${output_file}
+        fi
+      done
+      apt-get -y remove --purge ${collection}-release
+    fi
+  done
   # libc6-dev needed to build the ffi gem
   apt_install make gcc libgmp-dev libc6-dev ruby ruby-dev
 
@@ -163,7 +169,7 @@ case "${osfamily}" in
     http_method='https'
   fi
   if rpm -Uvh ${http_method}://yum.puppet.com/puppet8-release-sles-${operatingsystemmajrelease}.noarch.rpm; then
-    for puppet_agent_version in $puppet8_agent_versions; do
+    for puppet_agent_version in $openvox_agent_versions; do
       if zypper --gpg-auto-import-keys --non-interactive install puppet-agent-${puppet_agent_version}; then
         output_file="/vagrant/$(facter --version | cut -d. -f1,2)/$(facter os.name | tr '[:upper:]' '[:lower:]')-$(facter os.release.major)-$(facter os.hardware).facts"
         mkdir -p $(dirname ${output_file})

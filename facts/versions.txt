@@ -17,3 +17,9 @@
 
 # OpenFact 5.6.0 - Released April 2026 and shipped in OpenVox 8.26+
 8.26.2
+
+# OpenFact 5.7.4 - Released November 2026 and shipped in OpenVox 8.33.1+. OpenVox 8.30-8.33.0 ship 5.7.2
+8.34.0
+
+# OpenFact 6.2.3 - Released November 2026 and shipped in OpenVox 9.4.1+. OpenVox 9.0-9.4.0 ship 6.2.1. OpenFact 6.0/6.1 only shipped in pre-releases
+9.5.0
