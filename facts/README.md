@@ -53,6 +53,17 @@ $ bundle exec rake database
 
 These are also included in our YARD documentation build.
 
+To check newly generated factsets for significant differences, run:
+
+```
+$ bundle exec rake factset_diff
+$ bundle exec rake 'factset_diff[facts/5.4/debian-12-x86_64.facts,facts/5.6/debian-12-x86_64.facts]'
+```
+
+Without arguments, every changed factset is compared to `HEAD` and every new factset to the same OS from the closest older Facter version.
+Added (`+`) and removed (`-`) facts and changed values (`~`) are listed.
+Values that change on every run, such as uptime or SSH keys, are ignored, but are still reported when they disappear.
+
 ### Converted Facts
 
 Not all facts can (or should) be built from VMs.

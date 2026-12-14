@@ -250,6 +250,39 @@ task :database do
   File.write(File.join(__dir__, 'database', 'list_arch_os_facter.md'), content)
 end
 
+desc 'Show significant differences in new or changed factsets, or between two given factsets'
+task :factset_diff, [:old, :new] do |_task, args|
+  require 'facterdb/factset_diff'
+
+  pairs = if args[:new]
+            { args[:new] => [args[:old], File.read(args[:old])] }
+          else
+            changed = `git diff --name-only HEAD -- 'facts/*/*.facts'`.split
+            added = `git ls-files --others --exclude-standard -- 'facts/*/*.facts'`.split
+            changed.to_h { |f| [f, ['HEAD', `git show HEAD:#{f}`]] }.merge(
+              added.to_h do |f|
+                previous = FacterDB::FactsetDiff.previous_factset(f)
+                [f, [previous, previous && File.read(previous)]]
+              end,
+            )
+          end
+
+  pairs.each do |file, (base, old_json)|
+    next unless File.exist?(file)
+
+    if old_json.nil?
+      puts "#{file}: no older factset to compare with"
+      next
+    end
+
+    diff = FacterDB::FactsetDiff.diff(JSON.parse(old_json), JSON.parse(File.read(file)))
+    puts "#{file} (compared to #{base})"
+    diff[:added].each { |path| puts "  + #{path.join('.')}" }
+    diff[:removed].each { |path| puts "  - #{path.join('.')}" }
+    diff[:changed].each { |path, (old, new)| puts "  ~ #{path.join('.')}: #{old.inspect} -> #{new.inspect}" }
+  end
+end
+
 begin
   require 'voxpupuli/rubocop/rake'
 rescue LoadError
